@@ -40,7 +40,8 @@ namespace ButterflyEffect.Guidance
         public string ResolveEndingScene()
         {
             var session = PrototypeSession.Instance;
-            int index = session == null ? 3 : session.state.UnsafeStations(EndingRule.CampsiteFinal);
+            int index = session == null ? 3 : session.hasFinalResult
+                ? session.finalMissedChoices : session.state.UnsafeStations(EndingRule.CampsiteFinal);
             return endingScenes != null && index >= 0 && index < endingScenes.Length
                 ? endingScenes[index] : string.Empty;
         }
@@ -53,9 +54,29 @@ namespace ButterflyEffect.Guidance
             if (delta.magnitude > enterRadius) return false;
             string scene = ResolveEndingScene();
             if (string.IsNullOrEmpty(scene) || !Application.CanStreamedLevelBeLoaded(scene)) return false;
+            PrototypeSession session = PrototypeSession.Instance;
+            if (session == null)
+            {
+                Debug.LogError("No PrototypeSession was found. Return cancelled.", this);
+                return false;
+            }
+            bool alreadyCaptured = session.hasFinalResult;
             IsTransitioning = true;
-            SceneManager.LoadSceneAsync(scene);
-            return true;
+            try
+            {
+                session.CaptureFinalResults();
+                AsyncOperation operation = SceneManager.LoadSceneAsync(scene);
+                if (operation == null)
+                    throw new System.InvalidOperationException("The ending scene load could not start.");
+                return true;
+            }
+            catch (System.Exception exception)
+            {
+                IsTransitioning = false;
+                if (!alreadyCaptured) session.ClearFinalResults();
+                Debug.LogException(exception, this);
+                return false;
+            }
         }
     }
 }

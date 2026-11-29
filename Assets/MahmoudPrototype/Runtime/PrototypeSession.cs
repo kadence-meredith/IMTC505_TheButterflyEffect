@@ -13,48 +13,46 @@ namespace ButterflyEffect.Prototype
         public bool showDebrief;
         public string message = "";
         public static PrototypeSession Instance { get; private set; }
-    public bool hasFinalResult;
-public int finalMissedChoices;
-public int finalActions;
-public int finalMarshmallows;
-public int finalFireworks;
 
-public int MissedChoices => hasFinalResult
-    ? finalMissedChoices
-    : state.UnsafeStations(endingRule);
+        public bool hasFinalResult;
+        public int finalMissedChoices;
+        public int finalActions;
+        public int finalMarshmallows;
+        public int finalFireworks;
+        [SerializeField] private ChoiceState finalState;
 
-public int CorrectChoices => 3 - MissedChoices;
+        // Scene teardown can release held props. The ending uses the state captured
+        // before loading, so those automatic changes cannot rewrite the result.
+        public ChoiceState ResultState => hasFinalResult && finalState != null ? finalState : state;
+        public int MissedChoices => hasFinalResult ? finalMissedChoices : state.UnsafeStations(endingRule);
+        public int CorrectChoices => 3 - MissedChoices;
+        public int ActionsPerformed => hasFinalResult ? finalActions : state.totalActions;
 
-public int ActionsPerformed => hasFinalResult
-    ? finalActions
-    : state.totalActions;
+        public void CaptureFinalResults()
+        {
+            if (hasFinalResult) return;
+            finalState = state.Copy();
+            finalMissedChoices = finalState.UnsafeStations(EndingRule.CampsiteFinal);
+            finalActions = finalState.totalActions;
+            finalMarshmallows = finalState.marshmallowsEaten;
+            finalFireworks = finalState.fireworksLaunched;
+            hasFinalResult = true;
+            Changed();
+        }
 
-public void CaptureFinalResults()
-{
-    if (hasFinalResult) return;
-
-    finalMissedChoices =
-        state.UnsafeStations(EndingRule.CampsiteFinal);
-
-    finalActions = state.totalActions;
-    finalMarshmallows = state.marshmallowsEaten;
-    finalFireworks = state.fireworksLaunched;
-
-    hasFinalResult = true;
-    Changed();
-}
-
-public void ClearFinalResults()
-{
-    hasFinalResult = false;
-    finalMissedChoices = 0;
-    finalActions = 0;
-    finalMarshmallows = 0;
-    finalFireworks = 0;
-}
+        public void ClearFinalResults()
+        {
+            hasFinalResult = false;
+            finalState = null;
+            finalMissedChoices = 0;
+            finalActions = 0;
+            finalMarshmallows = 0;
+            finalFireworks = 0;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ClearInstance() { Instance = null; }
+
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -62,40 +60,43 @@ public void ClearFinalResults()
             DontDestroyOnLoad(gameObject);
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
-       private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-{
-    if (scene.name == "Campus_Start" ||
-        scene.name == "0_CampusStart_Main" ||
-        scene.name == "1_Campsite_Main")
-    {
-        state = new ChoiceState();
-        showDebrief = false;
-        ClearFinalResults();
-    }
 
-    if (scene.name == "1_Campsite_Main")
-    {
-        endingRule = EndingRule.CampsiteFinal;
-    }
-}
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name == "Campus_Start" || scene.name == "0_CampusStart_Main" || scene.name == "1_Campsite_Main")
+            {
+                state = new ChoiceState();
+                showDebrief = false;
+                message = "";
+                ClearFinalResults();
+            }
+            if (scene.name == "1_Campsite_Main") endingRule = EndingRule.CampsiteFinal;
+        }
+
         private void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
             if (Instance == this) Instance = null;
         }
+
         public void Changed() { onStateChanged.Invoke(); }
         public void Say(string text) { message = text; Changed(); }
         public void ShowDebrief() { showDebrief = !showDebrief; }
+
         [ContextMenu("Print Current Results")]
         public void PrintCurrentResults()
-        { Debug.Log($"Safe choices: {CorrectChoices}/3 | Errors: {MissedChoices}/3 | Actions: {ActionsPerformed}", this); }
+        {
+            Debug.Log($"Safe choices: {CorrectChoices}/3 | Errors: {MissedChoices}/3 | Actions: {ActionsPerformed}", this);
+        }
 
         public void ResetRun()
         {
             DesktopPlayer player = FindFirstObjectByType<DesktopPlayer>();
             if (player != null) player.DropHeld(false);
             ClearFinalResults();
-            state = new ChoiceState(); showDebrief = false; message = "";
+            state = new ChoiceState();
+            showDebrief = false;
+            message = "";
             foreach (MonoBehaviour behaviour in FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (behaviour is IPrototypeResettable resettable) resettable.ResetPrototype();
             if (player != null)
@@ -103,7 +104,8 @@ public void ClearFinalResults()
                 player.GoToStation(0);
                 player.GrabStartingCigarette();
                 // Equipping the starting item is setup, not a player action.
-                state.itemsPickedUp = 0; state.totalActions = 0;
+                state.itemsPickedUp = 0;
+                state.totalActions = 0;
             }
             Changed();
         }

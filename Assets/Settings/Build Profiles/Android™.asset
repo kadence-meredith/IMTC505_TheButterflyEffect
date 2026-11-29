@@ -23,20 +23,23 @@ MonoBehaviour:
   m_OverrideGlobalSceneList: 1
   m_Scenes:
   - m_enabled: 1
-    m_path: Assets/Kadence Playground/Campus - Kadence.unity
-    m_guid: e1b559d68c3c2474483d629f2152ad7f
-  - m_enabled: 1
-    m_path: Assets/Kadence Playground/Campsite-Kadence.unity
-    m_guid: 6ea9b2a0c2496ef4b8aeba0063a29c6d
-  - m_enabled: 1
-    m_path: Assets/Kadence Playground/Fire Campus - Kadence.unity
-    m_guid: 6fe2bf0927862d845b34587da7c4188d
-  - m_enabled: 1
     m_path: Assets/Main Scenes/0_CampusStart_Main.unity
     m_guid: 182abfbaf3c02b046901cc5c3ef80725
   - m_enabled: 1
     m_path: Assets/Main Scenes/1_Campsite_Main.unity
     m_guid: b74e8c6c95513b24d977fd0bfcab001c
+  - m_enabled: 1
+    m_path: Assets/Main Scenes/2_CampusFire_Main.unity
+    m_guid: ec465e3fe5c178544af707fbe6661b37
+  - m_enabled: 1
+    m_path: Assets/Main Scenes/3_CampusFire_Main.unity
+    m_guid: 52f2a011b76839946b76de165a5e9268
+  - m_enabled: 1
+    m_path: Assets/Main Scenes/4_CampusFire_Main.unity
+    m_guid: f293a72521ee3d442b1461928d3e1596
+  - m_enabled: 1
+    m_path: Assets/Main Scenes/5_CampusEnd_Main.unity
+    m_guid: 8c3822cd4cde5f746b30c2aa5ec413ae
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:

@@ -1,0 +1,33 @@
+APPLY TO YOUR EXISTING GITHUB PROJECT
+
+This is a file patch for the existing IMTC505_TheButterflyEffect repository.
+It does not contain a replacement project or a .git directory.
+
+1. Close Unity.
+2. In GitHub Desktop, select IMTC505_TheButterflyEffect and use
+   Repository > Show in Explorer to open the existing repository folder.
+3. Make a backup copy of that folder outside the repository.
+4. Extract this ZIP somewhere temporary, such as Downloads.
+5. Copy the extracted Assets and ProjectSettings folders into the EXISTING
+   repository folder. Choose to merge folders and replace matching files.
+   The existing repository's Assets folder must receive these files directly.
+6. Open your ORIGINAL project from Unity Hub and allow it to recompile.
+   Open Assets/Main Scenes/1_Campsite_Main.unity and test the interactions.
+7. In GitHub Desktop, review the changed files, commit the repair, then push.
+   Suggested commit message: Repair campsite scene, bucket and final results
+
+This patch restores the campsite scene from c0a4e1e (the screenshot revision),
+removes missing bucket-policy calls, retains and freezes final results, connects
+capture to the existing return portal, and enables all six main scenes in the
+Android profile and global build list. New final-result regression tests are
+included. It keeps the butterfly guidance from the existing GitHub repository.
+Restoring the campsite removes the uploaded scene changes whose supporting
+narration scripts, materials and cigarette prefab were absent.
+
+The existing GitHub repository should already contain the Yao guidance assets,
+models, Packages, and remaining project files. This patch relies on those files.
+The previous full repaired ZIP is available if the checkout is missing them.
+
+Verification completed: 85 source files parsed; six scenes checked for dangling
+local references; 30 isolated logic checks passed. Unity compilation, actual
+playthrough and Quest testing have not been run in the repair environment.

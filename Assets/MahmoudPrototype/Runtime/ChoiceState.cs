@@ -32,6 +32,8 @@ namespace ButterflyEffect.Prototype
         public int goldenMarshmallowsEaten;
         public int burntMarshmallowsEaten;
 
+        public ChoiceState Copy() => (ChoiceState)MemberwiseClone();
+
         public void RecordCigarette(CigaretteCondition condition, bool outsideBin = false)
         {
             cigarette = condition;
