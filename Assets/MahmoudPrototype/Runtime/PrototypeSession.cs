@@ -101,7 +101,7 @@ namespace ButterflyEffect.Prototype
                 if (behaviour is IPrototypeResettable resettable) resettable.ResetPrototype();
             if (player != null)
             {
-                player.ResetToStation(0);
+                player.GoToStation(0);
                 player.GrabStartingCigarette();
                 // Equipping the starting item is setup, not a player action.
                 state.itemsPickedUp = 0;
