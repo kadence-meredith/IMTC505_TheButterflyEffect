@@ -175,7 +175,7 @@ namespace ButterflyEffect.Guidance
         public void SyncFromSession()
         {
             if (director == null || session == null || session.state == null) return;
-            ChoiceState state = session.state;
+            ChoiceState state = role == GuidanceSceneRole.CampusEnding ? session.ResultState : session.state;
             director.State.Cigarette = state.cigarette == CigaretteCondition.Disposed ? CigaretteStatus.Disposed
                 : state.cigarette == CigaretteCondition.Held ? CigaretteStatus.Holding : CigaretteStatus.Ground;
             director.State.Campfire = state.campfire == FireCondition.Cold ? CampfireStatus.Cold
@@ -530,7 +530,7 @@ namespace ButterflyEffect.Guidance
             debrief.Clear();
             if (session != null && session.state != null)
             {
-                ChoiceState state = session.state;
+                ChoiceState state = role == GuidanceSceneRole.CampusEnding ? session.ResultState : session.state;
                 if (state.cigaretteDroppedOutsideBin || state.cigarette != CigaretteCondition.Disposed || state.cigaretteGrassBurning)
                     debrief.Add("debrief.cigarette");
                 if (state.campfire == FireCondition.Burning) debrief.Add("debrief.campfire");
