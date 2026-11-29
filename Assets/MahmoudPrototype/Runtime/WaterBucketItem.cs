@@ -63,7 +63,8 @@ namespace ButterflyEffect.Prototype
 
         private void UpdatePouring()
         {
-            bool pouring = IsHeld && waterLeft > 0f && spout != null
+            bool pouring = IsHeld && PrototypeInteractionPolicy.CanUse(this)
+                && waterLeft > 0f && spout != null
                 && (HeldInXR ? Vector3.Angle(transform.up, Vector3.up) > 45f : desktopPour);
             if (stream != null) stream.enabled = pouring;
             if (pouring && !wasPouring && Session != null)
@@ -145,6 +146,7 @@ namespace ButterflyEffect.Prototype
 
         public override void Use()
         {
+            if (!PrototypeInteractionPolicy.CanUse(this)) return;
             if (refillPoint == null || Vector3.Distance(transform.position, refillPoint.position) > 1.8f || waterLeft >= capacity - 0.01f) return;
             waterLeft = capacity;
             RefreshWaterSurface();
