@@ -9,7 +9,7 @@ namespace ButterflyEffect.Guidance
     public enum CampsiteSequencePhase { Intro, Travelling, AwaitingBegin, Narrating, Interacting, Complete }
 
     [DisallowMultipleComponent]
-    public sealed class GuidanceCampsiteSequence : MonoBehaviour
+    public sealed class GuidanceCampsiteSequence : MonoBehaviour, IPrototypeRunResetListener
     {
         [Min(.1f)] public float visitRadius = 1.7f;
         [Min(.1f)] public float leaveRadius = 2.5f;
@@ -100,6 +100,11 @@ namespace ButterflyEffect.Guidance
         public bool IsExplored(CampsiteGuidanceStage stage) => completed[(int)stage];
         public bool IsStageStarted(CampsiteGuidanceStage stage) => begun[(int)stage];
 
+        public void OnPrototypeRunReset()
+        {
+            if (IsInitialized) ResetProgress();
+        }
+
         private void ResetProgress()
         {
             revision++;
@@ -171,7 +176,8 @@ namespace ButterflyEffect.Guidance
                     return;
                 }
                 bool finish = CurrentStage == CampsiteGuidanceStage.Cigarette
-                    && (current.cigarette == CigaretteCondition.Disposed || previous.cigaretteHeld && !current.cigaretteHeld);
+                    && (current.cigarette == CigaretteCondition.Disposed
+                        || current.cigarette == CigaretteCondition.Dropped && !current.cigaretteHeld);
                 finish |= CurrentStage == CampsiteGuidanceStage.WaterBucket && current.fire == FireCondition.Cold;
                 if (CurrentStage == CampsiteGuidanceStage.ReturnPortal)
                 {

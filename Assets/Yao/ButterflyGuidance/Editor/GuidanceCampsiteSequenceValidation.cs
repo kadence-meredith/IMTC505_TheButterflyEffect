@@ -42,8 +42,9 @@ namespace ButterflyEffect.Guidance.Editor
                 Validate();
                 GuidanceMainSceneValidation.Validate();
                 GuidancePlayerModeValidation.Validate();
+                GuidanceMergedUpdateValidation.Validate();
                 report.passed = true;
-                report.summary = "Guided exploration, main-scene integration, and desktop/XR mode regressions passed.";
+                report.summary = "Guided exploration, main-scene integration, desktop/XR mode, and merged-update regressions passed.";
                 UnityEngine.Debug.Log(report.summary);
             }
             catch (Exception error)

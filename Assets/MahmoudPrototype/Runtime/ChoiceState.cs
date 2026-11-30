@@ -32,6 +32,8 @@ namespace ButterflyEffect.Prototype
         public int goldenMarshmallowsEaten;
         public int burntMarshmallowsEaten;
 
+        public ChoiceState Copy() => (ChoiceState)MemberwiseClone();
+
         public void RecordCigarette(CigaretteCondition condition, bool outsideBin = false)
         {
             cigarette = condition;
@@ -82,6 +84,7 @@ namespace ButterflyEffect.Prototype
     }
 
     public interface IPrototypeResettable { void ResetPrototype(); }
+    public interface IPrototypeRunResetListener { void OnPrototypeRunReset(); }
 
     // Shared by campfire and grass fires; water amounts are game units, not safety advice.
     [Serializable]

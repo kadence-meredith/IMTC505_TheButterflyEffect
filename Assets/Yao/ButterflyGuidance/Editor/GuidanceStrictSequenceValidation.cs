@@ -38,6 +38,8 @@ namespace ButterflyEffect.Guidance.Editor
                     CheckVRLocomotion(scene);
                     CheckArrivalAndBegin(scene);
                     CheckTentExitGate(scene);
+                    CheckCigaretteReleaseBoundaries(scene);
+                    CheckResetDuringIntroduction(scene);
                     CheckOrderedSequence(scene);
                     CheckRoastingCompletionGate(scene);
                     CheckRoastingCounterReadiness(scene);
@@ -248,6 +250,84 @@ namespace ButterflyEffect.Guidance.Editor
                     "Visiting and leaving still completes a station without a decision.");
                 Require(!PrototypeInteractionPolicy.CanMove(f.CigarettePoint.position, f.FireworksPoint.position),
                     "Movement eligibility lets the player bypass the remaining route to the fireworks.");
+            }
+        }
+
+        private static void CheckCigaretteReleaseBoundaries(Scene scene)
+        {
+            using (var f = new Fixture(scene))
+            {
+                f.CompleteNarration();
+                f.Arrive(f.CigarettePoint);
+                Require(f.Sequence.Phase == CampsiteSequencePhase.Narrating,
+                    "The early-release check did not reach the cigarette introduction.");
+                f.Setup.player.DropHeld(false);
+                f.ReadIntroduction(true, true, "Continue");
+                Require(!f.Sequence.IsExplored(CampsiteGuidanceStage.Cigarette),
+                    "Releasing the cigarette bypassed its introduction Continue.");
+                f.Press("Continue");
+                f.Sequence.Tick(.2f);
+                Require(f.Sequence.IsExplored(CampsiteGuidanceStage.Cigarette)
+                    && f.Sequence.CurrentStage == CampsiteGuidanceStage.Campfire,
+                    "A cigarette released before Continue left the guided route stuck.");
+            }
+            using (var f = new Fixture(scene))
+            {
+                f.CompleteNarration();
+                f.StartStation(f.CigarettePoint, CampsiteGuidanceStage.Cigarette);
+                f.MoveUser(f.AwayPoint);
+                f.Setup.player.DropHeld(false);
+                f.Sequence.Tick(.2f);
+                Require(f.Sequence.CurrentStage == CampsiteGuidanceStage.Cigarette,
+                    "Releasing outside the station bypassed its arrival boundary.");
+                f.Arrive(f.CigarettePoint);
+                Require(f.Sequence.IsExplored(CampsiteGuidanceStage.Cigarette)
+                    && f.Sequence.CurrentStage == CampsiteGuidanceStage.Campfire,
+                    "Returning after releasing outside the station left the guided route stuck.");
+            }
+            using (var f = new Fixture(scene))
+            {
+                f.CompleteNarration();
+                f.Arrive(f.CigarettePoint);
+                f.Setup.player.DropHeld(false);
+                f.ReadIntroduction(true, true, "Continue");
+                f.Press("Continue");
+                f.Setup.player.Grab(f.Setup.cigarette);
+                f.Sequence.Tick(.2f);
+                Require(f.Setup.cigarette.IsHeld
+                    && f.Sequence.CurrentStage == CampsiteGuidanceStage.Cigarette,
+                    "An earlier release advanced the route after the cigarette was picked up again.");
+            }
+        }
+
+        private static void CheckResetDuringIntroduction(Scene scene)
+        {
+            using (var f = new Fixture(scene))
+            {
+                f.CompleteNarration();
+                f.Arrive(f.CigarettePoint);
+                Require(f.Sequence.Phase == CampsiteSequencePhase.Narrating,
+                    "The reset check did not reach a locked introduction.");
+                var spawn = f.Child("Reset tent spawn").transform;
+                spawn.position = f.Setup.player.transform.position + Vector3.left * 2f;
+                f.Setup.player.stationSpawns = new[] { spawn };
+                Invoke(f.Setup.player, "Awake");
+                f.Setup.fireworks.trail = f.Child("Reset rocket trail").AddComponent<TrailRenderer>();
+                f.Setup.fireworks.burst = f.Child("Reset rocket burst").AddComponent<ParticleSystem>();
+                Require(Object.FindFirstObjectByType<DesktopPlayer>() == f.Setup.player,
+                    "Open the campus start scene before checking the real session reset.");
+                f.Session.state.totalActions = 15;
+                f.Session.ResetRun();
+                Require(f.Setup.player.Held == f.Setup.cigarette && f.Setup.cigarette.IsHeld
+                    && f.Session.state.cigarette == CigaretteCondition.Held,
+                    "Reset during a locked introduction did not equip the initial cigarette.");
+                Require(f.Sequence.Phase == CampsiteSequencePhase.Intro
+                    && f.Sequence.CurrentStage == CampsiteGuidanceStage.Cigarette
+                    && f.Narrator.IsPlaying && f.Narrator.CurrentCueId == "camp.tent",
+                    "The real session reset did not restart the tent introduction before equipping.");
+                Require(Vector3.Distance(f.Setup.player.transform.position, spawn.position) < .001f
+                    && f.Session.state.itemsPickedUp == 0 && f.Session.state.totalActions == 0,
+                    "Reset did not restore the spawn or counted equipping as a player action.");
             }
         }
 
