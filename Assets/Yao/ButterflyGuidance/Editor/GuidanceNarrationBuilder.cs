@@ -7,7 +7,7 @@ namespace ButterflyEffect.Guidance.Editor
 {
     public static class GuidanceNarrationBuilder
     {
-        public const string LibraryPath = "Assets/Yao/ButterflyGuidance/Data/ButterflyNarration_English.asset";
+        public const string LibraryPath = "Assets/Yao/ButterflyGuidance/Data/ButterflyNarration.asset";
         public const string AudioFolder = "Assets/Yao/ButterflyGuidance/Art/Narration";
 
         [MenuItem("Tools/Butterfly Effect/Build Narration Library")]
@@ -41,7 +41,7 @@ namespace ButterflyEffect.Guidance.Editor
                     if (paragraph.audio == null) paragraph.audio = FindAudio(group.id, i);
                 }
             }
-            library.name = "Butterfly Narration English";
+            library.name = "ButterflyNarration";
             library.groups = groups;
             if (created) AssetDatabase.CreateAsset(library, LibraryPath);
             EditorUtility.SetDirty(library);
