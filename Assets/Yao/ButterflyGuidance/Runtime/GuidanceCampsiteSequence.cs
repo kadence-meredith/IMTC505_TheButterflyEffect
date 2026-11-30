@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using ButterflyEffect.Prototype;
 using UnityEngine;
 
@@ -13,7 +12,6 @@ namespace ButterflyEffect.Guidance
     {
         [Min(.1f)] public float visitRadius = 1.7f;
         [Min(.1f)] public float leaveRadius = 2.5f;
-        [Min(.1f)] public float movementRadius = 3f;
         [Min(0f)] public float setupGraceSeconds = .2f;
         public GuidanceNarrator narrator;
         public Transform tentExit;
@@ -45,8 +43,6 @@ namespace ButterflyEffect.Guidance
         private readonly string[] introductionText = new string[5];
         private readonly bool[] completed = new bool[5];
         private Transform[] activeRoute = Array.Empty<Transform>();
-        private Vector3 routeOrigin;
-        private readonly List<Vector3[]> openedRoutes = new List<Vector3[]>();
         private ChoiceState observedState;
         private Snapshot previous;
         private int revision;
@@ -117,10 +113,8 @@ namespace ButterflyEffect.Guidance
             observedState = Session != null ? Session.state : null;
             previous = Capture();
             elapsed = 0f;
-            openedRoutes.Clear();
             CurrentStage = CampsiteGuidanceStage.Cigarette;
             HasExitedTent = tentExit == null;
-            routeOrigin = User != null ? User.position : transform.position;
             activeRoute = EntranceRoute(destinations[0]);
             guide?.StopGuidance();
             Phase = CampsiteSequencePhase.Intro;
@@ -312,15 +306,11 @@ namespace ButterflyEffect.Guidance
         private void StartRoute(Transform from)
         {
             Phase = CampsiteSequencePhase.Travelling;
-            routeOrigin = User != null ? User.position : from != null ? from.position : transform.position;
             Transform target = destinations[(int)CurrentStage];
             activeRoute = target == null ? Array.Empty<Transform>()
                 : coordinator != null ? coordinator.RouteBetween(from, target) : new[] { target };
             if (CurrentStage == CampsiteGuidanceStage.Cigarette && !HasExitedTent)
                 activeRoute = EntranceRoute(target);
-            var path = new List<Vector3> { routeOrigin };
-            foreach (var marker in activeRoute) if (marker != null) path.Add(marker.position);
-            openedRoutes.Add(path.ToArray());
             if (guide != null) guide.GuideThrough(activeRoute);
             Panel("travel", string.Empty, Array.Empty<string>(), null);
         }
@@ -370,7 +360,8 @@ namespace ButterflyEffect.Guidance
         public bool KeepRoasting()
         {
             var item = CurrentMarshmallow;
-            if (!CanActOnMarshmallow(item) || RoastingState(item) != RoastingPanelState.Ready) return false;
+            if (!CanActOnMarshmallow(item) || RoastingState(item) != RoastingPanelState.Ready
+                || !TryHoldMarshmallow(item)) return false;
             keepRoastingServing = item.ServingRevision;
             panelKey = null;
             RefreshInteractionPanel();
@@ -380,7 +371,10 @@ namespace ButterflyEffect.Guidance
         public bool TakeBite()
         {
             var item = CurrentMarshmallow;
-            if (!CanActOnMarshmallow(item) || RoastingState(item) != RoastingPanelState.Ready) return false;
+            if (!CanActOnMarshmallow(item)) return false;
+            var state = RoastingState(item);
+            if (state != RoastingPanelState.Ready && state != RoastingPanelState.Keeping
+                || !TryHoldMarshmallow(item)) return false;
             int serving = item.ServingRevision;
             item.Use();
             if (!item.IsServingConsumed || item.ServingRevision == serving) return false;
@@ -397,13 +391,12 @@ namespace ButterflyEffect.Guidance
             if (!CanActOnMarshmallow(item)) return false;
             var state = RoastingState(item);
             if (state != RoastingPanelState.Ready && state != RoastingPanelState.Burnt
-                && state != RoastingPanelState.Consumed) return false;
+                && state != RoastingPanelState.Consumed && state != RoastingPanelState.Keeping) return false;
+            var player = bridge.setup.player;
+            if (!item.IsHeld && player != null && player.isActiveAndEnabled && !TryHoldMarshmallow(item)) return false;
             ObserveRoastingReadiness();
             if (!item.TryStartNewServing()) return false;
             keepRoastingServing = -1;
-            var player = bridge.setup.player;
-            if (!item.IsHeld && player != null && player.isActiveAndEnabled && player.Held == null)
-                player.Grab(item);
             panelKey = null;
             RefreshInteractionPanel();
             return true;
@@ -430,6 +423,11 @@ namespace ButterflyEffect.Guidance
             {
                 text = "It's ready. Would you like a bite?";
                 actions = new[] { RoastingAction.Keep, RoastingAction.Bite, RoastingAction.Fresh, RoastingAction.Finish };
+            }
+            else if (state == RoastingPanelState.Keeping)
+            {
+                text = "It's ready. Would you like a bite?";
+                actions = new[] { RoastingAction.Bite, RoastingAction.Fresh, RoastingAction.Finish };
             }
             else if (state == RoastingPanelState.Burnt)
             {
@@ -460,14 +458,23 @@ namespace ButterflyEffect.Guidance
         private RoastingPanelState RoastingState(MarshmallowItem item)
         {
             if (item.IsServingConsumed) return RoastingPanelState.Consumed;
-            if (!item.IsHeld) return RoastingPanelState.PutDown;
             if (Finite(item.cookedSeconds) && item.cookedSeconds >= item.burntSeconds) return RoastingPanelState.Burnt;
             if (Finite(item.cookedSeconds) && item.cookedSeconds >= item.goldenSeconds)
                 return keepRoastingServing == item.ServingRevision ? RoastingPanelState.Keeping : RoastingPanelState.Ready;
+            if (!item.IsHeld) return RoastingPanelState.PutDown;
             return RoastingPanelState.Raw;
         }
 
         private bool CanActOnMarshmallow(MarshmallowItem item) => RoastingActive && item != null && AtStation(1) && CanUseItem(item);
+
+        private bool TryHoldMarshmallow(MarshmallowItem item)
+        {
+            if (item.IsHeld) return true;
+            var player = bridge.setup.player;
+            if (player == null || !player.isActiveAndEnabled || player.Held != null) return false;
+            player.Grab(item);
+            return player.Held == item && item.IsHeld;
+        }
 
         private MarshmallowItem CurrentMarshmallow => bridge != null && bridge.setup != null ? bridge.setup.marshmallow : null;
 
@@ -585,8 +592,14 @@ namespace ButterflyEffect.Guidance
         {
             if (User == null || destinations[index] == null) return false;
             if (Distance(User.position, destinations[index].position) <= Mathf.Max(.1f, visitRadius)) return true;
-            if (index == 1 && begun[1] && bridge != null && bridge.setup != null && bridge.setup.marshmallowTable != null
-                && Distance(User.position, bridge.setup.marshmallowTable.position) <= Mathf.Max(.1f, visitRadius)) return true;
+            if (index == 1 && begun[1] && bridge != null && bridge.setup != null)
+            {
+                if (bridge.setup.marshmallowTable != null
+                    && Distance(User.position, bridge.setup.marshmallowTable.position) <= Mathf.Max(.1f, visitRadius)) return true;
+                // Arrival is at the approach marker; roasting happens around the physical fire.
+                if (bridge.setup.campfire != null
+                    && Distance(User.position, bridge.setup.campfire.transform.position) <= Mathf.Max(visitRadius, leaveRadius)) return true;
+            }
             Transform bin = index == 0 && begun[0] ? Station("cigarette.bin") : null;
             return bin != null && Distance(User.position, bin.position) <= Mathf.Max(.1f, visitRadius);
         }
@@ -637,51 +650,13 @@ namespace ButterflyEffect.Guidance
             return null;
         }
 
-        public bool CanMove(Vector3 from, Vector3 to)
-        {
-            if (!IsInitialized || User == null) return true;
-            float distance = DistanceToOpenArea(to);
-            if (distance <= movementRadius) return true;
-            // Real room-scale motion can start outside a virtual route; allow a return toward it.
-            return distance < DistanceToOpenArea(from) - .001f;
-        }
-
-        private float DistanceToOpenArea(Vector3 point)
-        {
-            float best = Distance(point, routeOrigin);
-            Vector3 previousPoint = routeOrigin;
-            foreach (Transform marker in activeRoute)
-            {
-                if (marker == null) continue;
-                best = Mathf.Min(best, SegmentDistance(point, previousPoint, marker.position));
-                previousPoint = marker.position;
-            }
-            foreach (var path in openedRoutes)
-                for (int p = 1; p < path.Length; p++)
-                    best = Mathf.Min(best, SegmentDistance(point, path[p - 1], path[p]));
-            for (int i = 0; i < completed.Length; i++)
-                if (completed[i] && destinations[i] != null) best = Mathf.Min(best, Distance(point, destinations[i].position));
-            Transform bin = Station("cigarette.bin");
-            if (begun[0] && bin != null && destinations[0] != null)
-                best = Mathf.Min(best, SegmentDistance(point, destinations[0].position, bin.position));
-            return best;
-        }
-
-        private static float SegmentDistance(Vector3 point, Vector3 a, Vector3 b)
-        {
-            point.y = a.y = b.y = 0f;
-            Vector3 edge = b - a;
-            float t = edge.sqrMagnitude > .001f ? Mathf.Clamp01(Vector3.Dot(point - a, edge) / edge.sqrMagnitude) : 0f;
-            return Vector3.Distance(point, a + edge * t);
-        }
-
         private void BindPolicy()
         {
             PrototypeInteractionPolicy.GrabHandler = CanGrabItem;
             PrototypeInteractionPolicy.UseHandler = CanUseItem;
             PrototypeInteractionPolicy.PressHandler = CanPressButton;
             PrototypeInteractionPolicy.LaunchHandler = CanLaunch;
-            PrototypeInteractionPolicy.MoveHandler = CanMove;
+            PrototypeInteractionPolicy.MoveHandler = null;
             PrototypeInteractionPolicy.ReturnHandler = ReturnAllowed;
         }
 

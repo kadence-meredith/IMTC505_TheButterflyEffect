@@ -36,18 +36,23 @@ namespace ButterflyEffect.Guidance.Editor
                     PrototypeInteractionPolicy.Reset();
                     CheckPhysicalEntryPoints(scene);
                     CheckVRLocomotion(scene);
+                    CheckFreeExplorationMovement(scene);
                     CheckArrivalAndBegin(scene);
                     CheckTentExitGate(scene);
                     CheckCigaretteReleaseBoundaries(scene);
+                    CheckThrownCigaretteKeepsStation(scene);
                     CheckResetDuringIntroduction(scene);
                     CheckOrderedSequence(scene);
                     CheckRoastingCompletionGate(scene);
                     CheckRoastingCounterReadiness(scene);
                     CheckRoastingChoicesAndFreshServing(scene);
                     CheckKeepRoastingAndBurntChoices(scene);
+                    CheckPutDownRoastingChoices(scene);
+                    CheckRoastingChoiceReachAndOwnership(scene);
                     CheckRawServingChoiceAndXRRefresh(scene);
                     CheckServingChoiceOwnership(scene);
                     CheckCampfireTableAccess(scene);
+                    CheckPhysicalCampfireArea(scene);
                     CheckWaterBucketArrivalAndChoices(scene);
                     CheckFireworksNaturalExit(scene);
                     CheckSafeDisposal(scene);
@@ -56,6 +61,8 @@ namespace ButterflyEffect.Guidance.Editor
                     CheckStoryIntroduction(scene, GuidanceSceneRole.CampusStart, GuidanceEnding.Thriving, "campus.opening");
                     CheckStoryIntroduction(scene, GuidanceSceneRole.CampusEnding, GuidanceEnding.Thriving, "ending.good");
                     CheckStoryIntroduction(scene, GuidanceSceneRole.CampusEnding, GuidanceEnding.Burning, "ending.bad");
+                    CheckRestartDelayOutsideEndings(scene);
+                    CheckSilentEndingRestart(scene);
                     CheckNarration(scene);
                     Debug.Log("Strict guided sequence passed: shared physical gates, arrival and Begin boundaries, "
                         + "ordered choices, narration completion, roasting, return permission and retained physical score.");
@@ -174,6 +181,84 @@ namespace ButterflyEffect.Guidance.Editor
             }
         }
 
+        private static void CheckFreeExplorationMovement(Scene scene)
+        {
+            using (var f = new Fixture(scene))
+            {
+                var rig = f.Child("Free exploration XR origin");
+                var origin = rig.AddComponent<XROrigin>();
+                var head = f.Child("Free exploration tracked head", rig.transform).AddComponent<Camera>();
+                head.transform.localPosition = new Vector3(.15f, 1.65f, -.2f);
+                origin.Camera = head;
+                var teleport = rig.AddComponent<GuidanceTeleportationProvider>();
+                teleport.origin = origin;
+                CheckFreeWalkAndLockedFuture(f, teleport, "tent introduction");
+                f.CompleteNarration();
+                CheckFreeWalkAndLockedFuture(f, teleport, "travelling before the cigarette");
+                f.Arrive(f.CigarettePoint);
+                f.ReadIntroduction(true, true, "Continue");
+                CheckFreeWalkAndLockedFuture(f, teleport, "waiting for cigarette Continue");
+                f.Arrive(f.CigarettePoint);
+                f.Press("Continue");
+                CheckFreeWalkAndLockedFuture(f, teleport, "active cigarette stop");
+                f.Arrive(f.CigarettePoint);
+                f.Setup.player.DropHeld(false);
+                f.Sequence.Tick(.2f);
+                f.Arrive(f.FirePoint);
+                f.ReadIntroduction();
+                CheckFreeWalkAndLockedFuture(f, teleport, "waiting for campfire Begin");
+                f.Arrive(f.FirePoint);
+                f.Press("Begin");
+                CheckFreeWalkAndLockedFuture(f, teleport, "active campfire stop");
+                f.Setup.fireworks.trail = f.Child("Free exploration reset trail").AddComponent<TrailRenderer>();
+                f.Setup.fireworks.burst = f.Child("Free exploration reset burst").AddComponent<ParticleSystem>();
+                f.Session.ResetRun();
+                Require(f.Sequence.CurrentStage == CampsiteGuidanceStage.Cigarette
+                    && f.Sequence.Phase == CampsiteSequencePhase.Intro,
+                    "The free-exploration reset failed to restore the first guided stage.");
+                CheckFreeWalkAndLockedFuture(f, teleport, "after resetting the run");
+            }
+        }
+
+        private static void CheckFreeWalkAndLockedFuture(Fixture f, GuidanceTeleportationProvider teleport, string phase)
+        {
+            Vector3 before = f.User.position;
+            Quaternion rotation = f.User.rotation;
+            Vector3 rigPosition = teleport.origin.transform.position;
+            Vector3 headPosition = teleport.origin.Camera.transform.localPosition;
+            Quaternion headRotation = teleport.origin.Camera.transform.localRotation;
+            foreach (Vector3 destination in new[] { f.FirePoint.position, f.BucketPoint.position,
+                f.FireworksPoint.position, f.ReturnPoint.position, f.AwayPoint.position,
+                f.Root.transform.position + new Vector3(300f, 0f, -300f) })
+            {
+                Require(PrototypeInteractionPolicy.CanMove(before, destination)
+                    && teleport.CanQueueTo(new TeleportRequest { destinationPosition = destination }),
+                    "Desktop walking or XR teleport is still limited by butterfly progress during " + phase + ".");
+            }
+            Require(f.User.position == before && Quaternion.Angle(f.User.rotation, rotation) < .001f
+                && teleport.origin.transform.position == rigPosition
+                && teleport.origin.Camera.transform.localPosition == headPosition
+                && Quaternion.Angle(teleport.origin.Camera.transform.localRotation, headRotation) < .001f,
+                "Checking free movement moved the player or changed the tracked head pose during " + phase + ".");
+            Require(!PrototypeInteractionPolicy.CanMove(before, new Vector3(float.NaN, 0f, 0f))
+                && !teleport.CanQueueTo(new TeleportRequest { destinationPosition = new Vector3(0f, float.PositiveInfinity, 0f) }),
+                "Removing butterfly boundaries also removed finite-position validation.");
+            f.MoveUser(f.FireworksPoint);
+            f.Sequence.Tick(.2f);
+            string state = JsonUtility.ToJson(f.Session.state);
+            var button = f.Setup.fireworks.GetComponent<PrototypeButton>();
+            if (button == null) button = f.Setup.fireworks.gameObject.AddComponent<PrototypeButton>();
+            Require(!f.Sequence.CanBegin && !f.Sequence.BeginCurrentStage()
+                && !PrototypeInteractionPolicy.CanGrab(f.Setup.bucket)
+                && !PrototypeInteractionPolicy.CanPress(button)
+                && !PrototypeInteractionPolicy.CanLaunch(f.Setup.fireworks)
+                && !PrototypeInteractionPolicy.CanReturn(),
+                "Walking to a future station bypassed Begin, item, fireworks or return gates during " + phase + ".");
+            f.Setup.fireworks.Launch();
+            Require(JsonUtility.ToJson(f.Session.state) == state && !f.Setup.fireworks.IsLaunching,
+                "Free walking fabricated a future firework action during " + phase + ".");
+        }
+
         private static void CheckArrivalAndBegin(Scene scene)
         {
             using (var f = new Fixture(scene))
@@ -248,8 +333,9 @@ namespace ButterflyEffect.Guidance.Editor
                 Require(f.Sequence.CurrentStage == CampsiteGuidanceStage.Cigarette
                     && !f.Sequence.IsExplored(CampsiteGuidanceStage.Cigarette),
                     "Visiting and leaving still completes a station without a decision.");
-                Require(!PrototypeInteractionPolicy.CanMove(f.CigarettePoint.position, f.FireworksPoint.position),
-                    "Movement eligibility lets the player bypass the remaining route to the fireworks.");
+                Require(PrototypeInteractionPolicy.CanMove(f.CigarettePoint.position, f.FireworksPoint.position)
+                    && !PrototypeInteractionPolicy.CanLaunch(f.Setup.fireworks),
+                    "Free walking remained restricted or unlocked a future fireworks interaction.");
             }
         }
 
@@ -297,6 +383,56 @@ namespace ButterflyEffect.Guidance.Editor
                 Require(f.Setup.cigarette.IsHeld
                     && f.Sequence.CurrentStage == CampsiteGuidanceStage.Cigarette,
                     "An earlier release advanced the route after the cigarette was picked up again.");
+            }
+        }
+
+        private static void CheckThrownCigaretteKeepsStation(Scene scene)
+        {
+            foreach (bool beginBeforeThrow in new[] { false, true })
+            using (var f = new Fixture(scene))
+            {
+                f.CompleteNarration();
+                f.Arrive(f.CigarettePoint);
+                f.ReadIntroduction(true, true, "Continue");
+                if (beginBeforeThrow) f.Press("Continue");
+                Vector3 station = f.CigarettePoint.position;
+                f.Setup.player.DropHeld(true);
+                Vector3 landing = station + Vector3.right * 8f;
+                f.Setup.cigarette.transform.position = landing;
+                f.Setup.cigarette.Body.position = landing;
+                f.Setup.cigarette.Body.linearVelocity = Vector3.zero;
+                Invoke(f.Bridge, "LateUpdate");
+                Require(f.CigarettePoint.position == station,
+                    "A settled thrown cigarette moved the shared arrival marker away from the user and butterfly.");
+                Require(f.Setup.cigarette.transform.position == landing
+                    && f.Session.state.cigarette == CigaretteCondition.Dropped && !f.Setup.cigarette.IsHeld,
+                    "Keeping the route marker fixed changed the real cigarette choice or landing position.");
+                f.Sequence.Tick(.2f);
+                if (!beginBeforeThrow)
+                {
+                    Require(f.Sequence.CanBegin && !f.Sequence.IsExplored(CampsiteGuidanceStage.Cigarette),
+                        "Throwing before Continue lost the introduction choice or skipped it.");
+                    f.Press("Continue");
+                    f.Sequence.Tick(.2f);
+                }
+                Require(f.Sequence.IsExplored(CampsiteGuidanceStage.Cigarette)
+                    && f.Sequence.CurrentStage == CampsiteGuidanceStage.Campfire,
+                    "A distant Q throw did not advance to the campfire after the cigarette introduction.");
+                f.Arrive(f.FirePoint);
+                Require(f.Narrator.IsPlaying && f.Narrator.CurrentCueId == "camp.campfire",
+                    "The thrown-cigarette route did not start the next campfire introduction on arrival.");
+            }
+            using (var f = new Fixture(scene, false))
+            {
+                f.Bridge.sequentialExploration = false;
+                f.Setup.player.DropHeld(true);
+                Vector3 landing = f.CigarettePoint.position + Vector3.right * 8f;
+                f.Setup.cigarette.transform.position = landing;
+                f.Setup.cigarette.Body.position = landing;
+                f.Setup.cigarette.Body.linearVelocity = Vector3.zero;
+                Invoke(f.Bridge, "UpdateCigaretteAnchor");
+                Require(f.CigarettePoint.position == landing,
+                    "The legacy free-exploration ground dialogue stopped tracking the dropped cigarette.");
             }
         }
 
@@ -684,17 +820,18 @@ namespace ButterflyEffect.Guidance.Editor
                 string state = JsonUtility.ToJson(f.Session.state);
                 keep.Invoke();
                 f.Sequence.Tick(.2f);
-                RequireLabels(f.View, "Finish roasting");
-                Require(string.IsNullOrEmpty(DialogueText(f.View)) && item.cookedSeconds == item.goldenSeconds
+                RequireLabels(f.View, "Take a bite", "Roast another", "Finish roasting");
+                Require(DialogueText(f.View).IndexOf("ready", StringComparison.OrdinalIgnoreCase) >= 0
+                    && item.cookedSeconds == item.goldenSeconds
                     && item.IsHeld && item.enabled && item.marshmallow.enabled
                     && f.Sequence.CurrentStage == CampsiteGuidanceStage.Campfire
                     && JsonUtility.ToJson(f.Session.state) == state,
                     "Keep roasting stopped cooking, reset the serving or changed the physical score.");
                 item.cookedSeconds = Mathf.Min(item.burntSeconds - .1f, item.goldenSeconds + .5f);
                 f.Sequence.Tick(.2f);
-                RequireLabels(f.View, "Finish roasting");
-                Require(string.IsNullOrEmpty(DialogueText(f.View)),
-                    "The dismissed ready prompt returned while the same serving kept roasting.");
+                RequireLabels(f.View, "Take a bite", "Roast another", "Finish roasting");
+                Require(!string.IsNullOrWhiteSpace(DialogueText(f.View)),
+                    "Continuing to roast hid the cooked status and remaining serving choices.");
                 item.cookedSeconds = item.burntSeconds;
                 Invoke(item, "ApplyColour");
                 f.Sequence.Tick(.2f);
@@ -712,6 +849,179 @@ namespace ButterflyEffect.Guidance.Editor
                     "Replacing a burnt marshmallow counted it as eating or dropped the stick.");
                 RequireFreshWhite(item);
                 RequireLabels(f.View, "Finish roasting");
+            }
+            foreach (bool fresh in new[] { false, true })
+            using (var f = new Fixture(scene))
+            {
+                f.OpenCampfire();
+                var item = f.Setup.marshmallow;
+                f.Setup.player.Grab(item);
+                item.cookedSeconds = item.goldenSeconds;
+                f.Sequence.Tick(.2f);
+                var staleBite = Buttons(f.View).Single(button => Label(button) == "Take a bite").onClick;
+                var staleFresh = Buttons(f.View).Single(button => Label(button) == "Roast another").onClick;
+                f.Press("Keep roasting");
+                f.Sequence.Tick(.2f);
+                string state = JsonUtility.ToJson(f.Session.state);
+                int serving = item.ServingRevision;
+                staleBite.Invoke(); staleFresh.Invoke();
+                Require(item.ServingRevision == serving && !item.IsServingConsumed
+                    && item.cookedSeconds == item.goldenSeconds && JsonUtility.ToJson(f.Session.state) == state,
+                    "The old ready choices acted after Keep roasting changed the active panel.");
+                f.Press(fresh ? "Roast another" : "Take a bite");
+                f.Sequence.Tick(.2f);
+                Require(item.ServingRevision > serving && item.IsHeld && f.Setup.player.Held == item
+                    && f.Sequence.CurrentStage == CampsiteGuidanceStage.Campfire,
+                    "A current serving choice stopped working after Keep roasting.");
+                if (fresh)
+                {
+                    RequireFreshWhite(item);
+                    Require(JsonUtility.ToJson(f.Session.state) == state,
+                        "Replacing a still-held serving after Keep roasting fabricated an eating or pickup action.");
+                }
+                else Require(item.IsServingConsumed && f.Session.state.goldenMarshmallowsEaten == 1
+                    && f.Session.state.marshmallowsEaten == 1,
+                    "Taking a bite after Keep roasting did not consume exactly one golden serving.");
+            }
+        }
+
+        private static void CheckPutDownRoastingChoices(Scene scene)
+        {
+            foreach (string action in new[] { "Take a bite", "Keep roasting", "Roast another" })
+            using (var f = new Fixture(scene))
+            {
+                f.OpenCampfire();
+                var item = f.Setup.marshmallow;
+                f.Setup.player.Grab(item);
+                item.cookedSeconds = item.goldenSeconds;
+                f.Sequence.Tick(.2f);
+                f.Setup.player.DropHeld(false);
+                f.Sequence.Tick(.2f);
+                RequireLabels(f.View, "Keep roasting", "Take a bite", "Roast another", "Finish roasting");
+                Require(DialogueText(f.View).IndexOf("ready", StringComparison.OrdinalIgnoreCase) >= 0,
+                    "Putting down a cooked stick hid its ready status behind an empty Finish card.");
+                int serving = item.ServingRevision;
+                int pickups = f.Session.state.itemsPickedUp;
+                int actions = f.Session.state.totalActions;
+                var selected = Buttons(f.View).Single(button => Label(button) == action).onClick;
+                selected.Invoke();
+                f.Sequence.Tick(.2f);
+                Require(item.IsHeld && !item.HeldInXR && f.Setup.player.Held == item
+                    && f.Session.state.itemsPickedUp == pickups + 1,
+                    "The put-down serving choice did not reacquire the stick exactly once: " + action);
+                if (action == "Take a bite")
+                {
+                    Require(item.IsServingConsumed && item.ServingRevision > serving
+                        && f.Session.state.goldenMarshmallowsEaten == 1 && f.Session.state.marshmallowsEaten == 1
+                        && f.Session.state.totalActions == actions + 2,
+                        "Taking a bite from a put-down cooked serving did not count one pickup and one bite.");
+                    string eatenState = JsonUtility.ToJson(f.Session.state);
+                    selected.Invoke();
+                    Require(JsonUtility.ToJson(f.Session.state) == eatenState,
+                        "The put-down serving's stale bite counted or grabbed it twice.");
+                }
+                else
+                {
+                    Require(f.Session.state.marshmallowsEaten == 0 && f.Session.state.totalActions == actions + 1,
+                        "Reacquiring a put-down serving fabricated eating or duplicate pickup actions.");
+                    if (action == "Keep roasting")
+                    {
+                        Require(item.cookedSeconds == item.goldenSeconds && item.ServingRevision == serving,
+                            "Continuing a put-down cooked serving reset its cooking progress.");
+                        RequireLabels(f.View, "Take a bite", "Roast another", "Finish roasting");
+                    }
+                    else RequireFreshWhite(item);
+                }
+            }
+            using (var f = new Fixture(scene))
+            {
+                f.OpenCampfire();
+                var item = f.Setup.marshmallow;
+                f.Setup.player.Grab(item);
+                item.cookedSeconds = item.burntSeconds;
+                f.Setup.player.DropHeld(false);
+                f.Sequence.Tick(.2f);
+                RequireLabels(f.View, "Roast another", "Finish roasting");
+                Require(DialogueText(f.View).IndexOf("burnt", StringComparison.OrdinalIgnoreCase) >= 0,
+                    "Putting down a burnt stick hid its burnt status and replacement choice.");
+                int pickups = f.Session.state.itemsPickedUp;
+                f.Press("Roast another");
+                f.Sequence.Tick(.2f);
+                RequireFreshWhite(item);
+                Require(item.IsHeld && f.Setup.player.Held == item
+                    && f.Session.state.itemsPickedUp == pickups + 1 && f.Session.state.marshmallowsEaten == 0,
+                    "Replacing a put-down burnt serving did not reset and reacquire exactly one fresh serving.");
+            }
+        }
+
+        private static void CheckRoastingChoiceReachAndOwnership(Scene scene)
+        {
+            foreach (bool occupiedHand in new[] { false, true })
+            using (var f = new Fixture(scene))
+            {
+                f.OpenCampfire();
+                var item = f.Setup.marshmallow;
+                f.Setup.player.Grab(item);
+                item.cookedSeconds = item.goldenSeconds;
+                f.Setup.player.DropHeld(false);
+                if (occupiedHand)
+                {
+                    var other = f.Setup.cigarette;
+                    other.transform.position = f.User.position + Vector3.forward * .5f;
+                    other.Body.position = other.transform.position;
+                    f.Setup.player.Grab(other);
+                    Require(f.Setup.player.Held == other, "The occupied-hand regression failed to hold its other prop.");
+                }
+                else
+                {
+                    item.transform.position = f.User.position + Vector3.right * (Mathf.Max(f.Sequence.leaveRadius, 3f) + 2f);
+                    item.Body.position = item.transform.position;
+                }
+                f.Sequence.Tick(.2f);
+                int serving = item.ServingRevision;
+                string state = JsonUtility.ToJson(f.Session.state);
+                var held = f.Setup.player.Held;
+                Vector3 position = item.transform.position;
+                Require(!f.Sequence.KeepRoasting() && !f.Sequence.TakeBite() && !f.Sequence.RoastAnother(),
+                    "A remote serving or occupied desktop hand allowed a serving choice to act.");
+                Require(item.ServingRevision == serving && item.cookedSeconds == item.goldenSeconds
+                    && !item.IsServingConsumed && !item.IsHeld && item.transform.position == position
+                    && f.Setup.player.Held == held && JsonUtility.ToJson(f.Session.state) == state,
+                    "A rejected serving choice moved, refreshed, ate a serving or replaced the held prop.");
+            }
+            using (var f = new Fixture(scene))
+            {
+                f.OpenCampfire();
+                var item = f.Setup.marshmallow;
+                f.Setup.player.enabled = false;
+                item.Grabbed(true);
+                item.transform.position = f.User.position + new Vector3(.2f, -.3f, .6f);
+                item.Body.position = item.transform.position;
+                item.cookedSeconds = item.goldenSeconds;
+                f.Sequence.Tick(.2f);
+                Vector3 position = item.transform.position;
+                Quaternion rotation = item.transform.rotation;
+                Transform parent = item.transform.parent;
+                string heldState = JsonUtility.ToJson(f.Session.state);
+                Require(f.Sequence.KeepRoasting() && item.IsHeld && item.HeldInXR
+                    && item.transform.position == position && item.transform.parent == parent
+                    && Quaternion.Angle(item.transform.rotation, rotation) < .001f
+                    && JsonUtility.ToJson(f.Session.state) == heldState,
+                    "Keep roasting changed the XR holder, pose or physical score.");
+                item.Released();
+                f.Sequence.Tick(.2f);
+                string releasedState = JsonUtility.ToJson(f.Session.state);
+                int serving = item.ServingRevision;
+                Require(!f.Sequence.KeepRoasting() && !f.Sequence.TakeBite()
+                    && !item.IsHeld && !item.IsServingConsumed && item.ServingRevision == serving
+                    && JsonUtility.ToJson(f.Session.state) == releasedState,
+                    "An XR user continued or ate an unheld stick without physically picking it up.");
+                Require(f.Sequence.RoastAnother() && !item.IsHeld && f.Setup.player.Held == null
+                    && item.transform.position == position && item.transform.parent == parent
+                    && Quaternion.Angle(item.transform.rotation, rotation) < .001f
+                    && JsonUtility.ToJson(f.Session.state) == releasedState,
+                    "Replacing an unheld XR serving grabbed or moved the physical stick.");
+                RequireFreshWhite(item);
             }
         }
 
@@ -890,7 +1200,7 @@ namespace ButterflyEffect.Guidance.Editor
                 Require(f.Sequence.CurrentStage == CampsiteGuidanceStage.Campfire,
                     "The table-access regression did not reach the campfire stage.");
                 f.FirePoint.position = f.Root.transform.position + new Vector3(-1.0197f, 0f, 2.3921f);
-                f.Setup.campfire.transform.position = f.FirePoint.position;
+                f.Setup.campfire.transform.position = f.Root.transform.position + new Vector3(2.341446f, .2f, 1.2720215f);
                 var table = f.Child("Fixed marshmallow table").transform;
                 table.position = f.Root.transform.position + new Vector3(.5414f, .7f, 3.1720f);
                 f.Setup.marshmallowTable = table;
@@ -957,6 +1267,120 @@ namespace ButterflyEffect.Guidance.Editor
                     && f.Sequence.CurrentStage == CampsiteGuidanceStage.Campfire && !f.Sequence.IsRoastingFinished,
                     "Returning to the fixed table did not restore access or changed the guided stage.");
             }
+        }
+
+        private static void CheckPhysicalCampfireArea(Scene scene)
+        {
+            using (var f = new Fixture(scene))
+            {
+                PlaceAuthoredCampfire(f);
+                f.OpenCampfire();
+                Vector3 livePosition = f.Root.transform.position + new Vector3(.5386f, 1.6f, 1.3679f);
+                f.User.position = livePosition;
+                f.Setup.player.RefreshHeldPose();
+                var item = f.Setup.marshmallow;
+                f.Setup.player.Grab(item);
+                Require(f.Setup.player.Held == item,
+                    "The live roasting position cannot grab its in-reach stick after Begin.");
+                Require(HorizontalDistance(livePosition, f.FirePoint.position) > f.Sequence.visitRadius
+                    && HorizontalDistance(livePosition, f.Setup.marshmallowTable.position) > f.Sequence.visitRadius,
+                    "The live-position regression no longer lies outside both old campfire interaction circles.");
+                item.cookedSeconds = item.goldenSeconds;
+                f.Sequence.Tick(.2f);
+                RequireLabels(f.View, "Keep roasting", "Take a bite", "Roast another", "Finish roasting");
+                RequireRoastingCardVisible(f, "ready");
+                f.Setup.player.DropHeld(false);
+                f.Sequence.Tick(.2f);
+                RequireLabels(f.View, "Keep roasting", "Take a bite", "Roast another", "Finish roasting");
+                RequireRoastingCardVisible(f, "ready");
+                f.Press("Take a bite");
+                f.Sequence.Tick(.2f);
+                Require(item.IsServingConsumed && item.IsHeld && f.Setup.player.Held == item
+                    && f.Session.state.goldenMarshmallowsEaten == 1,
+                    "Taking a bite after E at the actual fire position did not regrab and consume one cooked serving.");
+                f.Press("Finish roasting");
+                Require(f.Sequence.CurrentStage == CampsiteGuidanceStage.WaterBucket,
+                    "Finishing at the actual fire position did not continue to the water-bucket route.");
+            }
+            using (var f = new Fixture(scene))
+            {
+                PlaceAuthoredCampfire(f);
+                f.CompleteNarration();
+                f.StartStation(f.CigarettePoint, CampsiteGuidanceStage.Cigarette);
+                f.Setup.player.DropHeld(false);
+                f.Sequence.Tick(.2f);
+                f.Arrive(f.FirePoint);
+                f.ReadIntroduction();
+                Vector3 farSide = f.Root.transform.position + new Vector3(4.7f, 1.6f, 1.2720215f);
+                Vector3 approachPosition = f.User.position;
+                Require(PrototypeInteractionPolicy.CanMove(approachPosition, farSide),
+                    "The butterfly still restricts walking around the physical fire before Begin.");
+                f.User.position = f.Root.transform.position + new Vector3(.5386f, 1.6f, 1.3679f);
+                f.Sequence.Tick(.2f);
+                Require(!f.Sequence.CanBegin && !f.Sequence.BeginCurrentStage()
+                    && !PrototypeInteractionPolicy.CanGrab(f.Setup.marshmallow),
+                    "The physical campfire area bypassed the introduction's strict arrival and Begin.");
+                f.Arrive(f.FirePoint);
+                f.Press("Begin");
+                f.Setup.player.Grab(f.Setup.marshmallow);
+                Require(f.Setup.player.Held == f.Setup.marshmallow,
+                    "The far-side regression failed to grab the stick before moving around the fire.");
+                Require(PrototypeInteractionPolicy.CanMove(f.User.position, farSide),
+                    "Walking around the physical fire is still restricted after Begin.");
+                f.User.position = farSide;
+                f.Setup.player.RefreshHeldPose();
+                var item = f.Setup.marshmallow;
+                item.cookedSeconds = item.goldenSeconds;
+                f.Sequence.Tick(.2f);
+                RequireLabels(f.View, "Keep roasting", "Take a bite", "Roast another", "Finish roasting");
+                RequireRoastingCardVisible(f, "ready");
+                item.cookedSeconds = item.burntSeconds;
+                f.Sequence.Tick(.2f);
+                RequireLabels(f.View, "Roast another", "Finish roasting");
+                RequireRoastingCardVisible(f, "burnt");
+                Require(!PrototypeInteractionPolicy.CanGrab(f.Setup.bucket)
+                    && !PrototypeInteractionPolicy.CanLaunch(f.Setup.fireworks),
+                    "Opening the physical fire area unlocked a later guided station.");
+                Vector3 outside = f.Root.transform.position + new Vector3(8f, 1.6f, 1.2720215f);
+                f.User.position = outside;
+                f.Setup.player.RefreshHeldPose();
+                f.Sequence.Tick(.2f);
+                Require(Buttons(f.View).Length == 0 && !f.Sequence.CanFinishRoasting
+                    && !PrototypeInteractionPolicy.CanGrab(item) && !PrototypeInteractionPolicy.CanUse(item)
+                    && !f.Sequence.KeepRoasting() && !f.Sequence.TakeBite() && !f.Sequence.RoastAnother(),
+                    "Leaving all fixed campfire/table/approach areas kept remote serving actions unlocked.");
+                f.User.position = farSide;
+                f.Setup.player.RefreshHeldPose();
+                f.Sequence.Tick(.2f);
+                RequireLabels(f.View, "Roast another", "Finish roasting");
+                RequireRoastingCardVisible(f, "burnt");
+                f.Press("Finish roasting");
+                Require(f.Sequence.CurrentStage == CampsiteGuidanceStage.WaterBucket,
+                    "The far-side Finish roasting choice did not continue to the bucket.");
+            }
+        }
+
+        private static void PlaceAuthoredCampfire(Fixture f)
+        {
+            Vector3 origin = f.Root.transform.position;
+            f.FirePoint.position = origin + new Vector3(-1.019732f, .1f, 2.3921437f);
+            f.Setup.campfire.transform.position = origin + new Vector3(2.341446f, .2f, 1.2720215f);
+            f.Setup.campfire.heatRadius = 1.05f;
+            f.Setup.campfire.heatOffset = new Vector3(0f, .55f, 0f);
+            f.Setup.marshmallowTable = f.Child("Authored marshmallow table").transform;
+            f.Setup.marshmallowTable.position = origin + new Vector3(.541446f, .043842554f, 3.1720214f);
+            Vector3 stick = origin + new Vector3(.26144597f, 1.1038425f, 3.0520215f);
+            f.Setup.marshmallow.transform.position = stick;
+            f.Setup.marshmallow.Body.position = stick;
+        }
+
+        private static void RequireRoastingCardVisible(Fixture f, string status)
+        {
+            var card = f.View.GetComponentsInChildren<RectTransform>(true)
+                .Single(rect => rect.name == "Butterfly dialogue card");
+            Require(card.gameObject.activeInHierarchy && f.View.SequencePanelActive
+                && DialogueText(f.View).IndexOf(status, StringComparison.OrdinalIgnoreCase) >= 0,
+                "The actual physical roasting area hid the " + status + " card while the serving was cooked.");
         }
 
         private static float HorizontalDistance(Vector3 a, Vector3 b)
@@ -1260,7 +1684,20 @@ namespace ButterflyEffect.Guidance.Editor
                     && !flow.Begin() && !flow.CanEnterPortal
                     && !Buttons(f.View).Any(button => Label(button) == "Begin"),
                     cue + " displayed Begin before its introduction.");
+                flow.Tick(1000f);
+                Require(!flow.RestartAvailable && !flow.Restart()
+                    && !Buttons(f.View).Any(button => Label(button) == "Restart"),
+                    cue + " started its restart delay while narration was still playing.");
                 f.CompleteNarration();
+                if (role == GuidanceSceneRole.CampusEnding)
+                {
+                    Require(flow.HasStarted && flow.StoryFinished && !f.Narrator.IsPlaying
+                        && !f.Narrator.IntroductionReady && !flow.Begin() && f.User.position == position
+                        && Buttons(f.View).Length == 0,
+                        cue + " did not finish automatically after its last narrated subtitle.");
+                    CheckEndingRestartDelay(f, flow, cue);
+                    return;
+                }
                 Require(!flow.HasStarted && !flow.StoryFinished && f.Narrator.IntroductionReady
                     && DialogueText(f.View) == f.Narrator.LastSubtitleText,
                     cue + " advanced before its final introduction Begin.");
@@ -1269,7 +1706,93 @@ namespace ButterflyEffect.Guidance.Editor
                 Require(flow.HasStarted && flow.StoryFinished && !f.Narrator.IsPlaying
                     && !f.Narrator.IntroductionReady && !flow.Begin() && f.User.position == position,
                     cue + " Begin replayed narration or moved the player instead of advancing once.");
+                flow.Tick(1000f);
+                Require(!flow.RestartAvailable && !flow.Restart()
+                    && !Buttons(f.View).Any(button => Label(button) == "Restart"),
+                    "The opening campus displayed the ending-only Restart button.");
             }
+        }
+
+        private static void CheckEndingRestartDelay(Fixture f, GuidanceStoryFlow flow, string cue)
+        {
+            f.Session.state.totalActions = 17;
+            f.Session.CaptureFinalResults();
+            string result = JsonUtility.ToJson(f.Session.ResultState);
+            Vector3 playerPosition = f.User.position;
+            foreach (float invalid in new[] { 0f, -1f, float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+                flow.Tick(invalid);
+            Require(!flow.RestartAvailable && !flow.Restart(),
+                cue + " accepted an early Restart or advanced on an invalid timer step.");
+            flow.Tick(9.99f);
+            Require(!flow.RestartAvailable && !flow.Restart() && Buttons(f.View).Length == 0,
+                cue + " displayed Restart before ten full seconds after narration ended.");
+            flow.Tick(.01f);
+            Require(flow.RestartAvailable, cue + " did not make Restart available at ten seconds.");
+            RequireLabels(f.View, "Restart");
+            Require(Buttons(f.View)[0].gameObject.activeInHierarchy
+                && JsonUtility.ToJson(f.Session.ResultState) == result && f.Session.hasFinalResult,
+                cue + " hid Restart or erased the ending result before a restart was chosen.");
+            var button = Buttons(f.View)[0];
+            flow.Tick(100f);
+            RequireLabels(f.View, "Restart");
+            Require(Buttons(f.View)[0] == button && f.User.position == playerPosition
+                && JsonUtility.ToJson(f.Session.ResultState) == result,
+                cue + " duplicated the delayed Restart panel or reset the result on later frames.");
+            var returnHandler = PrototypeInteractionPolicy.ReturnHandler;
+            PrototypeInteractionPolicy.ReturnHandler = () => true;
+            Require(PrototypeInteractionPolicy.TryBeginReturn(), "The transition-lock regression could not start its existing transition.");
+            PrototypeInteractionPolicy.ReturnHandler = returnHandler;
+            Require(!flow.Restart() && flow.RestartAvailable && PrototypeInteractionPolicy.ReturnInProgress
+                && JsonUtility.ToJson(f.Session.ResultState) == result,
+                cue + " started a restart during another portal transition or cleared its shared lock.");
+            PrototypeInteractionPolicy.CancelReturn();
+            var stale = button.onClick;
+            Scene current = SceneManager.GetActiveScene();
+            flow.enabled = false;
+            Invoke(flow, "OnDisable");
+            flow.Tick(100f);
+            stale.Invoke();
+            Require(!flow.Restart() && SceneManager.GetActiveScene() == current
+                && JsonUtility.ToJson(f.Session.ResultState) == result,
+                cue + " allowed a disabled or stale Restart callback to load another scene or reset results.");
+        }
+
+        private static void CheckRestartDelayOutsideEndings(Scene scene)
+        {
+            using (var f = new Fixture(scene, false))
+            {
+                f.Bridge.scriptedNarration = true;
+                var flow = f.Root.AddComponent<GuidanceStoryFlow>();
+                flow.narrator = f.Narrator;
+                flow.Initialize(f.Bridge);
+                flow.Tick(1000f);
+                Require(!flow.StoryFinished && !flow.RestartAvailable && !flow.Restart()
+                    && !Buttons(f.View).Any(button => Label(button) == "Restart"),
+                    "The campsite displayed or accepted the ending-only Restart action.");
+            }
+        }
+
+        private static void CheckSilentEndingRestart(Scene scene)
+        {
+            bool previous = GuidanceStoryFlow.SilentEndingVisit;
+            try
+            {
+                using (var f = new Fixture(scene, false))
+                {
+                    f.Bridge.role = GuidanceSceneRole.CampusEnding;
+                    f.Bridge.ending = GuidanceEnding.Burning;
+                    f.Bridge.scriptedNarration = true;
+                    var flow = f.Root.AddComponent<GuidanceStoryFlow>();
+                    flow.narrator = f.Narrator;
+                    GuidanceStoryFlow.SilentEndingVisit = true;
+                    flow.Initialize(f.Bridge);
+                    Require(!GuidanceStoryFlow.SilentEndingVisit && flow.HasStarted && flow.StoryFinished
+                        && !f.Narrator.IsPlaying && !flow.RestartAvailable && Buttons(f.View).Length == 0,
+                        "The silent comparison replayed narration, retained its visit flag or exposed Restart immediately.");
+                    CheckEndingRestartDelay(f, flow, "silent comparison ending");
+                }
+            }
+            finally { GuidanceStoryFlow.SilentEndingVisit = previous; }
         }
 
         private static void CheckNarration(Scene scene)

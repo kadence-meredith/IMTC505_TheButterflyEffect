@@ -37,11 +37,6 @@ MonoBehaviour:
       subtitleCues:
       - text: The Grip button can be used to pick up and drop items.
         startSeconds: 0
-    - text: There's a table over here where you can practice.
-      audio: {fileID: 0}
-      subtitleCues:
-      - text: There's a table over here where you can practice.
-        startSeconds: 0
     - text: Whenever you're ready, follow me into this portal to be transported into the Okanagan outdoors!
       audio: {fileID: 0}
       subtitleCues:

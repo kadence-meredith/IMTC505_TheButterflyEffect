@@ -418,7 +418,8 @@ namespace ButterflyEffect.Guidance
 
         private void UpdateCigaretteAnchor()
         {
-            if (cigaretteGroundAnchor == null) return;
+            // The ordered route shares this marker with its arrival and movement boundaries.
+            if (cigaretteGroundAnchor == null || UsesSequentialExploration) return;
             if (trackedCigaretteAnchor != cigaretteGroundAnchor)
             {
                 trackedCigaretteAnchor = cigaretteGroundAnchor;
