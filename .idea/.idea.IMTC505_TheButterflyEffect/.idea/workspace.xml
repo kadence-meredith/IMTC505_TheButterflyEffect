@@ -10,11 +10,7 @@
     <configurations />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="389c97d3-ac41-4243-b3af-4c9ff9f93316" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.IMTC505_TheButterflyEffect/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.IMTC505_TheButterflyEffect/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Assets/Main Scenes/1_Campsite_Main.unity" beforeDir="false" afterPath="$PROJECT_DIR$/Assets/Main Scenes/1_Campsite_Main.unity" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ProjectSettings/Packages/com.unity.probuilder/Settings.json" beforeDir="false" afterPath="$PROJECT_DIR$/ProjectSettings/Packages/com.unity.probuilder/Settings.json" afterDir="false" />
-    </list>
+    <list default="true" id="389c97d3-ac41-4243-b3af-4c9ff9f93316" name="Changes" comment="" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />

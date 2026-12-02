@@ -51978,15 +51978,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4869038671467879359}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.98144597, y: 1.1338426, z: 3.0720215}
+  m_LocalRotation: {x: 0.7102721, y: -0, z: -0, w: 0.70392734}
+  m_LocalPosition: {x: 0.98144597, y: 1.102, z: 3.052}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2339603758972911454}
   - {fileID: 773737805}
   m_Father: {fileID: 116696603}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 90.513, y: 0, z: 0}
 --- !u!114 &324827893248977495
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -54583,7 +54583,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 3
+  m_CollisionDetection: 2
 --- !u!23 &2336579121201519773
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -64866,7 +64866,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4311844063025782777, guid: c47a55887f632984e8a4faf7a1679167, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.958554
+      value: -0.774
       objectReference: {fileID: 0}
     - target: {fileID: 4311844063025782777, guid: c47a55887f632984e8a4faf7a1679167, type: 3}
       propertyPath: m_LocalPosition.y
@@ -64874,7 +64874,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4311844063025782777, guid: c47a55887f632984e8a4faf7a1679167, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 3.7720215
+      value: 3.916
       objectReference: {fileID: 0}
     - target: {fileID: 4311844063025782777, guid: c47a55887f632984e8a4faf7a1679167, type: 3}
       propertyPath: m_LocalRotation.w
@@ -64908,6 +64908,10 @@ PrefabInstance:
       propertyPath: grassFire
       value: 
       objectReference: {fileID: 1615366500}
+    - target: {fileID: 8353519654940342087, guid: c47a55887f632984e8a4faf7a1679167, type: 3}
+      propertyPath: holdOffset.y
+      value: -0.28
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -64991,8 +64995,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.16, y: 0.32, z: 0.11}
-  m_Center: {x: 0, y: 0.02, z: 0}
+  m_Size: {x: 0.16, y: 0.31379858, z: 0.049954146}
+  m_Center: {x: 0, y: 0.016899407, z: -0.0030276198}
 --- !u!1 &5273310009873525843
 GameObject:
   m_ObjectHideFlags: 0
