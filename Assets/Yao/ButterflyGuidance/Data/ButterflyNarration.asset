@@ -10,54 +10,49 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 908bc756b223e460e9ae3b51cee567d4, type: 3}
-  m_Name: Butterfly Narration English
+  m_Name: ButterflyNarration
   m_EditorClassIdentifier: Assembly-CSharp::ButterflyEffect.Guidance.GuidanceNarrationLibrary
   groups:
   - id: campus.opening
     paragraphs:
     - text: Hello there! Welcome to the Virtual UBCO Okanagan campus! I'm Betsy the Butterfly, here to guide your experience.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: 8dd993579d7989145926dfe245a28ded, type: 3}
       subtitleCues:
       - text: 'Hello there! Welcome to the Virtual UBCO Okanagan campus! '
         startSeconds: 0
       - text: I'm Betsy the Butterfly, here to guide your experience.
         startSeconds: -1
     - text: One perk of attending this school is how close it is to many campsites and provincial parks.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: f059c61567c45dc4aab21bd3b0283329, type: 3}
       subtitleCues:
       - text: One perk of attending this school is how close it is to many campsites and provincial parks.
         startSeconds: 0
     - text: I'd like to show you one, but first, I want to mention an important button on your controller.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: b12c959865d88a34b928d42f933bdef8, type: 3}
       subtitleCues:
       - text: I'd like to show you one, but first, I want to mention an important button on your controller.
         startSeconds: 0
     - text: The Grip button can be used to pick up and drop items.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: cf4e02f87a5981f42ae9b6a59feea2ad, type: 3}
       subtitleCues:
       - text: The Grip button can be used to pick up and drop items.
         startSeconds: 0
-    - text: There's a table over here where you can practice.
-      audio: {fileID: 0}
-      subtitleCues:
-      - text: There's a table over here where you can practice.
-        startSeconds: 0
     - text: Whenever you're ready, follow me into this portal to be transported into the Okanagan outdoors!
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: 970221700a112cd408a9a9e15ec27fad, type: 3}
       subtitleCues:
       - text: Whenever you're ready, follow me into this portal to be transported into the Okanagan outdoors!
         startSeconds: 0
   - id: camp.tent
     paragraphs:
     - text: Don't be shy! Come on out of that tent!
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: dc9a19cadf9e6004790666d2058c4711, type: 3}
       subtitleCues:
       - text: Don't be shy! Come on out of that tent!
         startSeconds: 0
   - id: camp.cigarette
     paragraphs:
     - text: Oh! I didn't know you smoked! There might be somewhere to put it out when you're done with that cigarette. Or just toss it, I don't care!
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: 0059336404cc7134fb1a3886299bd5c9, type: 3}
       subtitleCues:
       - text: 'Oh! I didn''t know you smoked! There might be somewhere to put it out when you''re done with that cigarette. '
         startSeconds: 0
@@ -66,12 +61,12 @@ MonoBehaviour:
   - id: camp.campfire
     paragraphs:
     - text: Anyways, a big part of camping is the campfire, so I started one up for us.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: 3bfeb4dfb500f4742ac5da54b1d8aa0e, type: 3}
       subtitleCues:
       - text: Anyways, a big part of camping is the campfire, so I started one up for us.
         startSeconds: 0
     - text: The best part of campfires is roasting MARSHMALLOWS!! If you'd like, there's a stick and some marshmallows on the table you can use.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: 67a388d1217fef345b6f428d0e7159bb, type: 3}
       subtitleCues:
       - text: 'The best part of campfires is roasting MARSHMALLOWS!! '
         startSeconds: 0
@@ -80,7 +75,7 @@ MonoBehaviour:
   - id: camp.fireworks
     paragraphs:
     - text: On special occasions, fireworks and festivities can bring your camping trip to the next level. And being away from the city, this seems like the perfect place to light some up! If you want, you can get close to the box and press your right Trigger button to get them going.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: f85bc076fdefdca4b892645061f2bfb4, type: 3}
       subtitleCues:
       - text: 'On special occasions, fireworks and festivities can bring your camping trip to the next level. '
         startSeconds: 0
@@ -91,7 +86,7 @@ MonoBehaviour:
   - id: camp.return-held
     paragraphs:
     - text: Alright I'm ready to go back whenever you are. But! My portal doesn't go to a designated smoking area on campus. So you can't bring that cigarette with you.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: 74c1df863b90ed7479aee5b0c1a93154, type: 3}
       subtitleCues:
       - text: 'Alright I''m ready to go back whenever you are. But! '
         startSeconds: 0
@@ -100,24 +95,24 @@ MonoBehaviour:
   - id: camp.return
     paragraphs:
     - text: What a fun time! Follow me back to campus whenever you are ready.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: fb6a6a9402b133a4abfaae4302ee6e3a, type: 3}
       subtitleCues:
       - text: What a fun time! Follow me back to campus whenever you are ready.
         startSeconds: 0
   - id: ending.good
     paragraphs:
     - text: And we are back! Your actions in the campsite kept the campus safe.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: 4ad23356270e0bc49b743110259fcfec, type: 3}
       subtitleCues:
       - text: And we are back! Your actions in the campsite kept the campus safe.
         startSeconds: 0
     - text: But it very easily could have been different.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: de148412bb7f724419bb5ad013223b64, type: 3}
       subtitleCues:
       - text: But it very easily could have been different.
         startSeconds: 0
     - text: Did you know that around 40% of BC forest fires are caused by humans? This includes fires from people discarding burning items like cigarettes, not extinguishing campfires properly, and lighting fireworks, all especially during firebans.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: 0e8801f86e32dc2458aaa87375a07646, type: 3}
       subtitleCues:
       - text: 'Did you know that around 40% of BC forest fires are caused by humans? '
         startSeconds: 0
@@ -126,24 +121,24 @@ MonoBehaviour:
       - text: properly, and lighting fireworks, all especially during firebans.
         startSeconds: -1
     - text: You avoided risks and even helped fix some of the careless decisions I made! Thank you!
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: 0d1526e83891c804e94c2e14b1587159, type: 3}
       subtitleCues:
       - text: You avoided risks and even helped fix some of the careless decisions I made! Thank you!
         startSeconds: 0
     - text: Enter this last portal to see what could have happened to our campus if you were less responsible.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: 0ccadabd5203f0844bcbf4c14fe162ba, type: 3}
       subtitleCues:
       - text: Enter this last portal to see what could have happened to our campus if you were less responsible.
         startSeconds: 0
   - id: ending.bad
     paragraphs:
     - text: And we are back! But something has changed... GASP! Look around!
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: b609df98ff31f4d4bbb4cad07213636e, type: 3}
       subtitleCues:
       - text: And we are back! But something has changed... GASP! Look around!
         startSeconds: 0
     - text: Did you know that around 40% of BC forest fires are caused by humans? This includes fires from people discarding burning items like cigarettes, not extinguishing campfires properly, and lighting fireworks, all especially during firebans.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: 511b602ac9683fc46b044e2abecea619, type: 3}
       subtitleCues:
       - text: 'Did you know that around 40% of BC forest fires are caused by humans? '
         startSeconds: 0
@@ -152,21 +147,21 @@ MonoBehaviour:
       - text: properly, and lighting fireworks, all especially during firebans.
         startSeconds: -1
     - text: We totally did some of that on our camping trip. Thank goodness this is just virtual reality and our developers can clean this up!
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: d8c60c373cd61ca468e9519fe8f1f53f, type: 3}
       subtitleCues:
       - text: 'We totally did some of that on our camping trip. Thank goodness this is just virtual reality and our '
         startSeconds: 0
       - text: developers can clean this up!
         startSeconds: -1
     - text: But next time you go camping for real, be responsible. Keep our campus and city safe with each small decision you make.
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: e8e4edcd45eb1f74897c18269d63d051, type: 3}
       subtitleCues:
       - text: 'But next time you go camping for real, be responsible. '
         startSeconds: 0
       - text: Keep our campus and city safe with each small decision you make.
         startSeconds: -1
     - text: Ok, I'm going to leave now, but you can can stay here with the consequences of your actions. Toodles!
-      audio: {fileID: 0}
+      audio: {fileID: 8300000, guid: 50dc8c2ce582bef4d9dfad0c5f9dcdbb, type: 3}
       subtitleCues:
       - text: Ok, I'm going to leave now, but you can can stay here with the consequences of your actions. Toodles!
         startSeconds: 0

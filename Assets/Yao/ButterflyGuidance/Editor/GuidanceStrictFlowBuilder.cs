@@ -42,7 +42,6 @@ namespace ButterflyEffect.Guidance.Editor
                     bridge.campsiteSequence = sequence;
                     sequence.narrator = narrator;
                     sequence.visitRadius = 1.7f;
-                    sequence.movementRadius = 3f;
                     ConfigureTentEntrance(bridge, sequence);
                     RefreshCampsiteApproaches(bridge);
                     var constraint = root.GetComponent<GuidanceLocomotionConstraint>();

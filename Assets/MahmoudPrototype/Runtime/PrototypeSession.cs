@@ -97,11 +97,14 @@ namespace ButterflyEffect.Prototype
             state = new ChoiceState();
             showDebrief = false;
             message = "";
-            foreach (MonoBehaviour behaviour in FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            MonoBehaviour[] behaviours = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (MonoBehaviour behaviour in behaviours)
                 if (behaviour is IPrototypeResettable resettable) resettable.ResetPrototype();
+            if (player != null) player.ResetToStation(0);
+            foreach (MonoBehaviour behaviour in behaviours)
+                if (behaviour.isActiveAndEnabled && behaviour is IPrototypeRunResetListener listener) listener.OnPrototypeRunReset();
             if (player != null)
             {
-                player.GoToStation(0);
                 player.GrabStartingCigarette();
                 // Equipping the starting item is setup, not a player action.
                 state.itemsPickedUp = 0;

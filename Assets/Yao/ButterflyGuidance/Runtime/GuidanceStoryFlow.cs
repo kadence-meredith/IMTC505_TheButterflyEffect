@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using ButterflyEffect.Prototype;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ButterflyEffect.Guidance
 {
@@ -14,7 +15,8 @@ namespace ButterflyEffect.Guidance
         public static bool SilentEndingVisit;
         public bool HasStarted { get; private set; }
         public bool StoryFinished { get; private set; }
-        public bool CanEnterPortal => StoryFinished && storyPortal != null && (Guide == null
+        public bool RestartAvailable { get; private set; }
+        public bool CanEnterPortal => !restarting && StoryFinished && storyPortal != null && (Guide == null
             || HorizontalDistance(Guide.transform.position, storyPortal.transform.position) <= .5f);
 
         private bool initialized;
@@ -24,6 +26,10 @@ namespace ButterflyEffect.Guidance
         private Vector3 departureStart;
         private Vector3 departureEnd;
         private GameObject visual;
+        private float endingTime;
+        private bool waitingToRestart;
+        private bool restarting;
+        private const float RestartDelaySeconds = 10f;
         private ButterflyPointGuide Guide => bridge != null && bridge.coordinator != null ? bridge.coordinator.guide : null;
 
         public void Initialize(GuidanceSceneBridge source)
@@ -60,9 +66,11 @@ namespace ButterflyEffect.Guidance
             if (bridge.role == GuidanceSceneRole.CampusEnding && SilentEndingVisit)
             {
                 SilentEndingVisit = false;
+                HasStarted = true;
                 StoryFinished = true;
                 if (visual != null) visual.SetActive(false);
                 bridge.view?.ShowSequencePanel(string.Empty, Array.Empty<string>(), null);
+                waitingToRestart = true;
                 return;
             }
             Introduce();
@@ -78,6 +86,12 @@ namespace ButterflyEffect.Guidance
         {
             string cue = bridge.role == GuidanceSceneRole.CampusStart ? "campus.opening"
                 : bridge.ending == GuidanceEnding.Thriving ? "ending.good" : "ending.bad";
+            if (bridge.role == GuidanceSceneRole.CampusEnding)
+            {
+                if (narrator != null) narrator.Play(cue, CompleteEnding);
+                else CompleteEnding();
+                return;
+            }
             if (narrator == null)
             {
                 introductionReady = true;
@@ -91,7 +105,7 @@ namespace ButterflyEffect.Guidance
         public bool Begin()
         {
             if (!initialized || !introductionReady || HasStarted || bridge == null
-                || bridge.role == GuidanceSceneRole.Campsite) return false;
+                || bridge.role != GuidanceSceneRole.CampusStart) return false;
             HasStarted = true;
             narrator?.CancelIntroduction();
             FinishStory();
@@ -101,6 +115,11 @@ namespace ButterflyEffect.Guidance
         private void FinishStory()
         {
             StoryFinished = true;
+            if (bridge.role == GuidanceSceneRole.CampusEnding)
+            {
+                endingTime = 0f;
+                waitingToRestart = true;
+            }
             bridge.view?.ShowSequencePanel(string.Empty, Array.Empty<string>(), null);
             if (bridge.role == GuidanceSceneRole.CampusStart || bridge.ending == GuidanceEnding.Thriving)
             {
@@ -123,19 +142,69 @@ namespace ButterflyEffect.Guidance
             }
         }
 
-        private void Update()
+        private void CompleteEnding()
         {
-            if (!initialized || Guide == null) return;
+            if (!initialized || HasStarted || bridge == null || bridge.role != GuidanceSceneRole.CampusEnding) return;
+            HasStarted = true;
+            FinishStory();
+        }
+
+        private void Update() { Tick(Time.unscaledDeltaTime); }
+
+        public void Tick(float deltaTime)
+        {
+            if (!initialized || !isActiveAndEnabled || deltaTime <= 0f || float.IsNaN(deltaTime)
+                || float.IsInfinity(deltaTime) || AudioListener.pause) return;
+            if (waitingToRestart && StoryFinished && bridge != null && bridge.role == GuidanceSceneRole.CampusEnding)
+            {
+                endingTime += deltaTime;
+                if (endingTime >= RestartDelaySeconds)
+                {
+                    waitingToRestart = false;
+                    RestartAvailable = true;
+                    ShowRestart();
+                }
+            }
+            if (Guide == null) return;
             if (departing)
             {
-                departureTime += Time.deltaTime;
+                departureTime += deltaTime;
                 Guide.transform.position = Vector3.Lerp(departureStart, departureEnd, Mathf.Clamp01(departureTime / 3.5f));
                 if (departureTime >= 3.5f) { departing = false; if (visual != null) visual.SetActive(false); }
             }
             else if (StoryFinished && CanEnterPortal && visual != null) visual.SetActive(false);
         }
 
-        private bool ReturnAllowed() => CanEnterPortal;
+        private void ShowRestart()
+        {
+            bridge.view?.ShowSequencePanel(string.Empty, new[] { "Restart" }, _ => Restart());
+        }
+
+        public bool Restart()
+        {
+            if (!isActiveAndEnabled || !RestartAvailable || restarting || PrototypeInteractionPolicy.ReturnInProgress || bridge == null
+                || bridge.role != GuidanceSceneRole.CampusEnding || string.IsNullOrEmpty(bridge.startingSceneName)
+                || !Application.CanStreamedLevelBeLoaded(bridge.startingSceneName)) return false;
+            restarting = true;
+            if (!PrototypeInteractionPolicy.TryBeginReturn())
+            { restarting = false; return false; }
+            RestartAvailable = false;
+            SilentEndingVisit = false;
+            try
+            {
+                // Loading the opening scene clears both live choices and the frozen result in PrototypeSession.
+                if (SceneManager.LoadSceneAsync(bridge.startingSceneName) != null) return true;
+            }
+            catch (Exception error) { Debug.LogException(error, this); }
+            restarting = false;
+            RestartAvailable = true;
+            PrototypeInteractionPolicy.CancelReturn();
+            PrototypeInteractionPolicy.ReturnHandler = ReturnAllowed;
+            ShowRestart();
+            return false;
+        }
+
+        private bool ReturnAllowed() => restarting || CanEnterPortal;
 
         private void DisableLegacyTransitions()
         {
@@ -158,6 +227,8 @@ namespace ButterflyEffect.Guidance
 
         private void OnDisable()
         {
+            waitingToRestart = false;
+            RestartAvailable = false;
             narrator?.Stop();
             if (PrototypeInteractionPolicy.ReturnHandler == ReturnAllowed) PrototypeInteractionPolicy.Reset();
         }

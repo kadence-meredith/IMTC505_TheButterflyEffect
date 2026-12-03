@@ -84,6 +84,7 @@ namespace ButterflyEffect.Prototype
     }
 
     public interface IPrototypeResettable { void ResetPrototype(); }
+    public interface IPrototypeRunResetListener { void OnPrototypeRunReset(); }
 
     // Shared by campfire and grass fires; water amounts are game units, not safety advice.
     [Serializable]

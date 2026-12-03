@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace ButterflyEffect.Prototype
 {
+    [DefaultExecutionOrder(100)]
     public sealed class WaterBucketItem : PrototypeItem
     {
         public Transform spout;
@@ -63,8 +64,7 @@ namespace ButterflyEffect.Prototype
 
         private void UpdatePouring()
         {
-            bool pouring = IsHeld && PrototypeInteractionPolicy.CanUse(this)
-                && waterLeft > 0f && spout != null
+            bool pouring = IsHeld && PrototypeInteractionPolicy.CanUse(this) && waterLeft > 0f && spout != null
                 && (HeldInXR ? Vector3.Angle(transform.up, Vector3.up) > 45f : desktopPour);
             if (stream != null) stream.enabled = pouring;
             if (pouring && !wasPouring && Session != null)

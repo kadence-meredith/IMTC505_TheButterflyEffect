@@ -60,6 +60,7 @@ namespace ButterflyEffect.Guidance
                 Debug.LogError("No PrototypeSession was found. Return cancelled.", this);
                 return false;
             }
+            if (!PrototypeInteractionPolicy.TryBeginReturn()) return false;
             bool alreadyCaptured = session.hasFinalResult;
             IsTransitioning = true;
             try
@@ -73,6 +74,7 @@ namespace ButterflyEffect.Guidance
             catch (System.Exception exception)
             {
                 IsTransitioning = false;
+                PrototypeInteractionPolicy.CancelReturn();
                 if (!alreadyCaptured) session.ClearFinalResults();
                 Debug.LogException(exception, this);
                 return false;

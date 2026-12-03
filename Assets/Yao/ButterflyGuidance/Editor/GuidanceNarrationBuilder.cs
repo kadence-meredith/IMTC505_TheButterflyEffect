@@ -7,7 +7,7 @@ namespace ButterflyEffect.Guidance.Editor
 {
     public static class GuidanceNarrationBuilder
     {
-        public const string LibraryPath = "Assets/Yao/ButterflyGuidance/Data/ButterflyNarration_English.asset";
+        public const string LibraryPath = "Assets/Yao/ButterflyGuidance/Data/ButterflyNarration.asset";
         public const string AudioFolder = "Assets/Yao/ButterflyGuidance/Art/Narration";
 
         [MenuItem("Tools/Butterfly Effect/Build Narration Library")]
@@ -41,7 +41,7 @@ namespace ButterflyEffect.Guidance.Editor
                     if (paragraph.audio == null) paragraph.audio = FindAudio(group.id, i);
                 }
             }
-            library.name = "Butterfly Narration English";
+            library.name = "ButterflyNarration";
             library.groups = groups;
             if (created) AssetDatabase.CreateAsset(library, LibraryPath);
             EditorUtility.SetDirty(library);
@@ -74,7 +74,6 @@ namespace ButterflyEffect.Guidance.Editor
                     "One perk of attending this school is how close it is to many campsites and provincial parks.",
                     "I'd like to show you one, but first, I want to mention an important button on your controller.",
                     "The Grip button can be used to pick up and drop items.",
-                    "There's a table over here where you can practice.",
                     "Whenever you're ready, follow me into this portal to be transported into the Okanagan outdoors!"),
                 Group("camp.tent",
                     "Don't be shy! Come on out of that tent!"),

@@ -66,11 +66,7 @@ namespace ButterflyEffect.Prototype
 
             ScanTarget();
             if (keys.eKey.wasPressedThisFrame) InteractWithItem();
-            if (keys.fKey.wasPressedThisFrame)
-            {
-                if (Held != null && PrototypeInteractionPolicy.CanUse(Held)) Held.Use();
-                else if (targetButton != null) targetButton.Press();
-            }
+            if (keys.fKey.wasPressedThisFrame) UseTarget();
             if (Held != null)
             {
                 Held.DesktopTilt(keys.rKey.isPressed && PrototypeInteractionPolicy.CanUse(Held));
@@ -85,6 +81,12 @@ namespace ButterflyEffect.Prototype
             if (keys.digit4Key.wasPressedThisFrame) GoToStation(3);
             if (keys.backspaceKey.wasPressedThisFrame && PrototypeSession.Instance != null) PrototypeSession.Instance.ResetRun();
             // No prototype debrief overlay in the final campsite.
+        }
+
+        public void UseTarget()
+        {
+            if (targetButton != null && PrototypeInteractionPolicy.CanPress(targetButton)) targetButton.Press();
+            else if (Held != null && PrototypeInteractionPolicy.CanUse(Held)) Held.Use();
         }
 
         private void InteractWithItem()
@@ -279,9 +281,8 @@ private void OnGUI()
         Texture2D.whiteTexture
     );
 
-    bool canInteract = Held == null &&
-        (targetItem != null && !targetItem.IsHeld && PrototypeInteractionPolicy.CanGrab(targetItem)
-            || targetButton != null && PrototypeInteractionPolicy.CanPress(targetButton));
+    bool canInteract = targetButton != null && PrototypeInteractionPolicy.CanPress(targetButton)
+        || Held == null && targetItem != null && !targetItem.IsHeld && PrototypeInteractionPolicy.CanGrab(targetItem);
     GUI.color = canInteract ? Color.green : Color.white;
 
     GUI.DrawTexture(
