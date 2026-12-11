@@ -23,16 +23,16 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Main Scenes/5_CampusEnd_Main.unity
     guid: 8c3822cd4cde5f746b30c2aa5ec413ae
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
-  - enabled: 1
+  - enabled: 0
     path: Assets/Kadence Playground/Campus - Kadence.unity
     guid: e1b559d68c3c2474483d629f2152ad7f
-  - enabled: 1
+  - enabled: 0
     path: Assets/Kadence Playground/Campsite-Kadence.unity
     guid: 6ea9b2a0c2496ef4b8aeba0063a29c6d
-  - enabled: 1
+  - enabled: 0
     path: Assets/Kadence Playground/Fire Campus - Kadence.unity
     guid: 6fe2bf0927862d845b34587da7c4188d
   m_configObjects:

@@ -12165,7 +12165,7 @@ MonoBehaviour:
   m_PreserveMeshAssetOnDestroy: 0
   assetGuid: 
   m_Mesh: {fileID: 1196724658}
-  m_VersionIndex: 7
+  m_VersionIndex: 82
   m_IsSelectable: 1
   m_SelectedFaces: 
   m_SelectedEdges: []
@@ -15146,7 +15146,7 @@ MonoBehaviour:
   m_PreserveMeshAssetOnDestroy: 0
   assetGuid: 
   m_Mesh: {fileID: 121806762}
-  m_VersionIndex: 7
+  m_VersionIndex: 82
   m_IsSelectable: 1
   m_SelectedFaces: 
   m_SelectedEdges: []
@@ -15215,6 +15215,10 @@ PrefabInstance:
       propertyPath: m_IsTrigger
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 4765494611537592040, guid: 4e0012366df70df45a3866555293c551, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: efe0221db9ebe3a468e69196dc39808a, type: 2}
     - target: {fileID: 7867689848005056223, guid: 4e0012366df70df45a3866555293c551, type: 3}
       propertyPath: m_Name
       value: Portal Sphere
@@ -23053,9 +23057,9 @@ MonoBehaviour:
   returnPortal: {fileID: 1870084246}
   cigaretteGroundAnchor: {fileID: 378778253}
   sequentialExploration: 1
+  campsiteSequence: {fileID: 1333594469}
   scriptedNarration: 1
   storyFlow: {fileID: 1333594470}
-  campsiteSequence: {fileID: 1333594469}
 --- !u!114 &1333594468
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -51979,7 +51983,7 @@ Transform:
   m_GameObject: {fileID: 4869038671467879359}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7102721, y: -0, z: -0, w: 0.70392734}
-  m_LocalPosition: {x: 0.98144597, y: 1.102, z: 3.052}
+  m_LocalPosition: {x: 0.98144597, y: 0.972, z: 3.051}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -59973,7 +59977,7 @@ MonoBehaviour:
   m_PreserveMeshAssetOnDestroy: 0
   assetGuid: 
   m_Mesh: {fileID: 356951637}
-  m_VersionIndex: 7
+  m_VersionIndex: 16
   m_IsSelectable: 1
   m_SelectedFaces: 
   m_SelectedEdges: []
@@ -64065,7 +64069,7 @@ MonoBehaviour:
   m_PreserveMeshAssetOnDestroy: 0
   assetGuid: 
   m_Mesh: {fileID: 53240234}
-  m_VersionIndex: 7
+  m_VersionIndex: 16
   m_IsSelectable: 1
   m_SelectedFaces: 
   m_SelectedEdges: []
